@@ -1,6 +1,6 @@
 {
   "name": "cordova-plugin-mcc-mlkit-barcode-scanner",
-  "version": "4.0.1",
+  "version": "4.0.2",
   "description": "Google MLKit Vision Barcode Scanner Plugin with 16 KB page size support",
   "cordova": {
     "id": "cordova-plugin-mcc-mlkit-barcode-scanner",
@@ -42,7 +42,7 @@
     "@types/cordova": "0.0.34",
     "@types/node": "16.7.1",
     "rollup": "2.56.3",
-    "rollup-plugin-typescript2": "0.30.0",
-    "tslib": "2.3.1"
+    "rollup-plugin-typescript2": "^0.37.0",
+    "tslib": "^2.8.1"
   }
 }
