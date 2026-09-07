@@ -13,6 +13,8 @@ import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.RectF;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 
 import android.view.GestureDetector;
 import android.view.MotionEvent;
@@ -81,6 +83,9 @@ public class CaptureActivity extends AppCompatActivity implements SurfaceHolder.
 
   private ScaleGestureDetector _ScaleGestureDetector;
   private GestureDetector _GestureDetector;
+  private Handler timeoutHandler = new Handler(Looper.getMainLooper());
+  private Runnable timeoutRunnable;
+  private boolean hasFinished = false;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -98,6 +103,12 @@ public class CaptureActivity extends AppCompatActivity implements SurfaceHolder.
     // read parameters from the intent used to launch the activity.
     BarcodeFormats = getIntent().getIntExtra("BarcodeFormats", 1234);
     DetectorSize = getIntent().getDoubleExtra("DetectorSize", .5);
+    long scanTimeoutMs = getIntent().getLongExtra("ScanTimeoutMs", 0);
+
+    if (scanTimeoutMs > 0) {
+      timeoutRunnable = () -> finishWithError("SCAN_TIMEOUT");
+      timeoutHandler.postDelayed(timeoutRunnable, scanTimeoutMs);
+    }
 
     if (DetectorSize <= 0 || DetectorSize >= 1) { // setting boundary detectorSize must be between 0 to 1.
       DetectorSize = 0.5;
@@ -244,6 +255,46 @@ public class CaptureActivity extends AppCompatActivity implements SurfaceHolder.
   }
 
   @Override
+  public void onBackPressed() {
+    finishWithError("USER_CANCELLED");
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (timeoutRunnable != null) {
+      timeoutHandler.removeCallbacks(timeoutRunnable);
+    }
+    super.onDestroy();
+  }
+
+  private void finishWithError(String err) {
+    if (hasFinished) {
+      return;
+    }
+    hasFinished = true;
+    if (timeoutRunnable != null) {
+      timeoutHandler.removeCallbacks(timeoutRunnable);
+    }
+
+    Intent data = new Intent();
+    data.putExtra("err", err);
+    setResult(CommonStatusCodes.CANCELED, data);
+    finish();
+  }
+
+  private void finishWithSuccess(Intent data) {
+    if (hasFinished) {
+      return;
+    }
+    hasFinished = true;
+    if (timeoutRunnable != null) {
+      timeoutHandler.removeCallbacks(timeoutRunnable);
+    }
+    setResult(CommonStatusCodes.SUCCESS, data);
+    finish();
+  }
+
+  @Override
   protected void onPause() {
     super.onPause();
 
@@ -375,8 +426,7 @@ public class CaptureActivity extends AppCompatActivity implements SurfaceHolder.
                     data.putExtra(BarcodeFormat, barcode.getFormat());
                     data.putExtra(BarcodeType, barcode.getValueType());
                     data.putExtra(BarcodeValue, value);
-                    setResult(CommonStatusCodes.SUCCESS, data);
-                    finish();
+                    finishWithSuccess(data);
 
                   }
                 }

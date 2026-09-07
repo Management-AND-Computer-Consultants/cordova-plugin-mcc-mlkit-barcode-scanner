@@ -81,6 +81,12 @@ export class MLKitBarcodeScanner {
               message: 'Scanner already open.',
             });
             break;
+          case 'SCAN_TIMEOUT':
+            failureCallback({
+              cancelled: false,
+              message: 'Scan timed out.',
+            });
+            break;
           default:
             failureCallback({
               cancelled: false,

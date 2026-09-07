@@ -60,6 +60,8 @@
                 NSNumber* barcodeFormats = [config valueForKey:@"barcodeFormats"] ?: @1234;
                 self.cameraViewController.barcodeFormats = barcodeFormats;
                 self.cameraViewController.detectorSize = (CGFloat)[[config valueForKey:@"detectorSize"] ?: @0.5 floatValue];
+                NSNumber* timeoutMs = [config valueForKey:@"timeoutMs"];
+                self.cameraViewController.timeoutMs = timeoutMs != nil ? [timeoutMs integerValue] : 0;
                 self.cameraViewController.modalPresentationStyle = UIModalPresentationFullScreen;
 
                 NSLog(@"scanAreaSize: %f, barcodeFormats: %@", self.cameraViewController.detectorSize, self.cameraViewController.barcodeFormats);
@@ -124,6 +126,18 @@
     _scannerOpen = NO;
 
     NSArray *response = @[@"USER_CANCELLED", @"", @""];
+    CDVPluginResult* pluginResult = [CDVPluginResult resultWithStatus:CDVCommandStatus_ERROR messageAsArray:response];
+
+    [self resetOrientation];
+    [self.commandDelegate sendPluginResult:pluginResult callbackId:_callback];
+}
+
+- (void)sendScanTimeout
+{
+    [self.cameraViewController dismissViewControllerAnimated:NO completion:nil];
+    _scannerOpen = NO;
+
+    NSArray *response = @[@"SCAN_TIMEOUT", @"", @""];
     CDVPluginResult* pluginResult = [CDVPluginResult resultWithStatus:CDVCommandStatus_ERROR messageAsArray:response];
 
     [self resetOrientation];

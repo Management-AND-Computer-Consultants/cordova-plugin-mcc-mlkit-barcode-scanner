@@ -23,6 +23,7 @@
 
 - (void)closeScanner;
 - (void)sendResult:(MLKBarcode *)result;
+- (void)sendScanTimeout;
 
 @end
 
@@ -31,6 +32,7 @@
 @property(nonatomic,assign)id delegate;
 @property(nonatomic,assign) NSNumber *barcodeFormats;
 @property(nonatomic,assign) CGFloat detectorSize;
+@property(nonatomic,assign) NSInteger timeoutMs;
 
 @end
 

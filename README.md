@@ -41,13 +41,14 @@ cordova.plugins.mlkit.barcodeScanner
     - `vibrateOnSuccess`: boolean (default `false`)
     - `detectorSize`: number between 0 and 1, relative detector height (default `0.6`)
     - `rotateCamera`: boolean (default `false`)
+    - `timeoutMs`: number (default `0`, disabled). Closes the scanner if no barcode is read before this timeout.
   - `success(result)`:
     - `result.text`: string (raw barcode text)
     - `result.format`: string (one of the enabled formats above)
     - `result.type`: string (ML Kit content type, e.g. `TEXT`, `URL`, `WIFI`, …)
   - `failure(error)`:
     - `error.cancelled`: boolean
-    - `error.message`: string (`"The scan was cancelled."`, `"Scanner already open."`, or error message)
+    - `error.message`: string (`"The scan was cancelled."`, `"Scanner already open."`, `"Scan timed out."`, or error message)
 
 Default options enable all formats, with beep/vibrate off.
 

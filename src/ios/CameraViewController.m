@@ -33,6 +33,8 @@
 
 @property(nonatomic, strong) MLKBarcodeScanner *barcodeDetector;
 @property(nonatomic, strong) UIButton *torchButton;
+@property(nonatomic, strong) NSTimer *scanTimeoutTimer;
+@property(nonatomic, assign) BOOL resultSent;
 
 @end
 
@@ -112,6 +114,8 @@
 }
 
 - (void)dealloc {
+    [self.scanTimeoutTimer invalidate];
+    self.scanTimeoutTimer = nil;
     [self cleanupCaptureSession];
 }
 
@@ -140,12 +144,49 @@
                                     forKey:@"orientation"];
         
         [self.session startRunning];
+        [self startScanTimeoutIfNeeded];
     }
 }
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [self.scanTimeoutTimer invalidate];
+    self.scanTimeoutTimer = nil;
     [self.session stopRunning];
+}
+
+- (BOOL)tryMarkResultSent {
+    @synchronized (self) {
+        if (self.resultSent) {
+            return NO;
+        }
+        self.resultSent = YES;
+        return YES;
+    }
+}
+
+- (void)startScanTimeoutIfNeeded {
+    [self.scanTimeoutTimer invalidate];
+    self.scanTimeoutTimer = nil;
+    if (self.timeoutMs <= 0) {
+        return;
+    }
+    self.scanTimeoutTimer = [NSTimer scheduledTimerWithTimeInterval:(self.timeoutMs / 1000.0)
+                                                             target:self
+                                                           selector:@selector(onScanTimeout:)
+                                                           userInfo:nil
+                                                            repeats:NO];
+}
+
+- (void)onScanTimeout:(NSTimer *)timer {
+    if (![self tryMarkResultSent]) {
+        return;
+    }
+    [self.scanTimeoutTimer invalidate];
+    self.scanTimeoutTimer = nil;
+    [self cleanupCaptureSession];
+    [_session stopRunning];
+    [delegate sendScanTimeout];
 }
 
 #pragma mark - AVCaptureVideoDataOutputSampleBufferDelegate
@@ -209,7 +250,12 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
             return;
         } else if (barcodes != nil) {
             for (MLKBarcode *barcode in barcodes) {
+                if (![self tryMarkResultSent]) {
+                    return;
+                }
                 NSLog(@"Barcode value: %@", barcode.rawValue);
+                [self.scanTimeoutTimer invalidate];
+                self.scanTimeoutTimer = nil;
                 [self cleanupCaptureSession];
                 [self->_session stopRunning];
                 [self->delegate sendResult:barcode];
@@ -453,6 +499,11 @@ static inline double radians (double degrees) {return degrees * M_PI/180;}
     } }
 
 - (void)closeView:(id)sender{
+    if (![self tryMarkResultSent]) {
+        return;
+    }
+    [self.scanTimeoutTimer invalidate];
+    self.scanTimeoutTimer = nil;
     [ self cleanupCaptureSession];
     [_session stopRunning];
     [delegate closeScanner];
